@@ -52,6 +52,11 @@ img{display:block;max-width:100%}
 .hwa{justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-weight:600;font-size:15px;border:1px solid rgba(255,255,255,.28)}
 .hwa svg{width:18px;height:18px}
 @media(min-width:760px){.top{padding:44px 0 46px}.logo{width:280px}.top .glow{width:720px;right:-60px;top:-70px}}
+.tmsg{justify-self:start;margin:2px 0 0;padding:6px 14px;border-radius:999px;background:var(--champ);color:var(--ink);font-weight:700;font-size:15px;line-height:1.3;max-width:100%}
+.top.tmp{background-color:var(--deep);background-size:cover,cover;background-repeat:no-repeat}
+.top.tmp .glow{display:none}
+@media(max-width:759px){.top.tmp{min-height:calc(100vw*1.25);background-image:linear-gradient(180deg,rgba(8,49,236,.97) 0%,rgba(8,49,236,.9) 42%,rgba(8,49,236,.5) 54%,rgba(8,49,236,0) 64%),var(--im);background-position:center,center bottom}.top.tmp .sub{display:none}}
+@media(min-width:760px){.top.tmp{min-height:min(33.4vw,560px);background-image:linear-gradient(90deg,rgba(8,49,236,.97) 0%,rgba(8,49,236,.88) 34%,rgba(8,49,236,0) 56%),var(--iw);background-position:center,right center}}
 </style>
 <header class="top">
  <img class="glow" src="isotipo-blanco.svg" alt="">
@@ -59,6 +64,7 @@ img{display:block;max-width:100%}
   <img class="logo" src="logo.svg" alt="Lumqé Studio" width="1150" height="275">
   <p class="lema">Damos forma a lo imaginable.</p>
   <p class="sub">Piezas impresas en 3D. Elige tus piezas y colores, arma tu pedido y nos lo mandas por WhatsApp.</p>
+  <p class="tmsg" id="tmsg" hidden></p>
   <a class="hwa" id="hwa" href="#" hidden target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/></svg><span>Escríbenos</span></a>
  </div>
 </header>
@@ -112,12 +118,14 @@ main{padding:8px 0 calc(120px + var(--sb))}
 <style>
 footer{background:var(--ink);color:#fff;padding:36px 0 calc(110px + var(--sb))}
 footer .w{display:grid;gap:10px}
-footer img{width:120px}
+footer img{width:120px;height:auto}
 footer p{margin:0;color:rgba(255,255,255,.78);font-size:15px}
 footer a{color:#fff;font-weight:600}
 footer .lm{font:600 20px var(--fd);color:var(--champ)}
+footer.tmp{padding-top:0}
+.pieT{height:clamp(110px,14vw,190px);background:center/cover no-repeat;margin-bottom:18px}
 </style>
-<footer><div class="w">
+<footer id="foot"><div class="pieT" id="pieT" hidden></div><div class="w">
  <img src="isotipo.svg" alt="" width="478" height="212">
  <p class="lm">Damos forma a lo imaginable.</p>
  <p id="fwa"></p>
@@ -240,6 +248,19 @@ async function load(){
 function skel(){$('#main').innerHTML=`<div class="sec"><div class="grid">${'<div class="skel"></div>'.repeat(6)}</div></div>`}
 function fail(m,retry){$('#main').innerHTML=`<div class="msg"><b>Ups</b>${esc(m)}${retry?'<p><button class="btn" data-retry>Intentar de nuevo</button></p>':''}</div>`}
 
+/* ---------- temporada ---------- */
+const lh=(id,w)=>`https://lh3.googleusercontent.com/d/${id}=w${w}`,th=(id,w)=>`https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
+const pick=(id,w)=>new Promise(res=>{const a=new Image();a.onload=()=>res(lh(id,w));a.onerror=()=>{const b=new Image();b.onload=()=>res(th(id,w));b.onerror=()=>res('');b.src=th(id,w)};a.src=lh(id,w)});
+let tmpKey='';
+async function applyTmp(){const T=D&&D.tmp&&typeof D.tmp==='object'?D.tmp:null,key=JSON.stringify(T||{});if(key===tmpKey)return;tmpKey=key;
+ const top=$('.top'),m=$('#tmsg'),pie=$('#pieT'),ft=$('#foot');
+ m.textContent=T&&T.msg?String(T.msg):'';m.hidden=!(T&&T.msg);
+ const hm=T&&okId(T.hm)?T.hm:T&&okId(T.hw)?T.hw:'',hw=T&&okId(T.hw)?T.hw:hm;
+ if(hm||hw){const [um,uw]=await Promise.all([pick(hm,1080),pick(hw,2400)]);if(um||uw){top.style.setProperty('--im',`url("${um||uw}")`);top.style.setProperty('--iw',`url("${uw||um}")`);top.classList.add('tmp')}}
+ else{top.classList.remove('tmp');top.style.removeProperty('--im');top.style.removeProperty('--iw')}
+ if(T&&okId(T.pie)){const u=await pick(T.pie,2400);if(u){pie.style.backgroundImage=`url("${u}")`;pie.hidden=false;ft.classList.add('tmp')}}
+ else{pie.hidden=true;ft.classList.remove('tmp')}}
+
 /* ---------- vista ---------- */
 function paint(){
  const cats=(D.cats||[]).filter(c=>items().some(x=>x.cat===c.id));
@@ -249,6 +270,7 @@ function paint(){
  const wa=waNum();const h=$('#hwa');if(wa){h.href=`https://wa.me/${wa}`;h.hidden=false}
  $('#fwa').innerHTML=wa?`Pedidos y dudas por WhatsApp: <a href="https://wa.me/${wa}" target="_blank" rel="noopener">${esc(waFmt())}</a>`:'';
  $('#fupd').textContent=D.gen?`Catálogo actualizado el ${fdate(D.gen)}.`:'';
+ applyTmp();
  const L=items();
  if(!L.length){$('#main').innerHTML='<div class="msg"><b>Muy pronto</b>Estamos preparando nuestras piezas. Escríbenos por WhatsApp para pedidos especiales.</div>';cartBar();return}
  let h2='';
