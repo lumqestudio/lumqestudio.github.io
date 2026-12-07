@@ -165,6 +165,11 @@ footer .lm{font:600 20px var(--fd);color:var(--champ)}
 .sw{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 8px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:15px;font-weight:500}
 .sw .dot{width:26px;height:26px}
 .sw[aria-pressed=true]{border-color:var(--elec);box-shadow:inset 0 0 0 2px var(--elec);font-weight:700}
+.sw .any{background:conic-gradient(#e8251a,#f4a925,#00bb31,#02e5fd,#0157fe,#8e3fa8,#e8251a)}
+.ot{display:grid;gap:6px;margin-top:10px}
+.ot input{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;font-size:16px;background:#fff}
+.ot input:focus{border-color:var(--elec)}
+.ot small{color:var(--mute);font-size:13.5px}
 .qty{display:grid;grid-template-columns:44px 40px 44px;align-items:center;border:1px solid var(--line);border-radius:14px;overflow:hidden;width:max-content;flex:none}
 .qty button{height:48px;border:0;background:var(--pearl);font-size:22px;font-weight:600}
 .qty span{text-align:center;font-weight:700;font-size:18px}
@@ -262,11 +267,13 @@ function openSheet(html,cls,onClose){closeSheet(true);const ov=document.createEl
 function closeSheet(quick){if(!sheet)return;const {ov,onClose}=sheet;sheet=null;document.body.style.overflow='';if(onClose)onClose();if(quick){ov.remove();return}ov.classList.remove('in');setTimeout(()=>ov.remove(),200)}
 
 function openItem(id){const x=byId(id);if(!x)return;
- const P=photos(x),C=(x.c||[]).filter(c=>c&&c.n),MX=(x.mx||[]).filter(m=>m&&m.n);let sel=C.length===1?0:-1,mx=MX.map(()=>-1),q=1;
+ const P=photos(x),C=(x.c||[]).filter(c=>c&&c.n),MX=(x.mx||[]).filter(m=>m&&m.n),OT=-2;let sel=C.length===1?0:-1,mx=MX.map(()=>-1),q=1,otTxt='',mxTxt=MX.map(()=>'');
  const a=avail(x);
- const colBlock=()=>{if(MX.length)return MX.map((m,i)=>`<div><p class="lab">${okId(m.f)?img(m.f,120):''}<span>${esc(m.n)} <small>${mx[i]>=0?'· '+esc(C[mx[i]].n):'· elige color'}</small></span></p><div class="sws">${C.map((c,j)=>`<button type="button" class="sw" data-mx="${i}" data-c="${j}" aria-pressed="${mx[i]===j}"><i class="dot" style="${swBg(c.h)}"></i>${esc(c.n)}</button>`).join('')}</div></div>`).join('');
-  if(!C.length)return '';const cs=sel>=0?C[sel]:null,ca=cs&&D.neg&&D.neg.disp&&typeof cs.s==='number'?(cs.s>0?'ok':'no'):'';
-  return `<div><p class="lab"><span>Color <small>${cs?'· '+esc(cs.n)+(ca?' · '+avTxt(ca):''):'· elige uno'}</small></span></p><div class="sws">${C.map((c,j)=>`<button type="button" class="sw" data-c="${j}" aria-pressed="${sel===j}"><i class="dot" style="${swBg(c.h)}"></i>${esc(c.n)}</button>`).join('')}</div></div>`};
+ const sws=(cur,attr)=>C.map((c,j)=>`<button type="button" class="sw" ${attr} data-c="${j}" aria-pressed="${cur===j}"><i class="dot" style="${swBg(c.h)}"></i>${esc(c.n)}</button>`).join('')+`<button type="button" class="sw" ${attr} data-c="${OT}" aria-pressed="${cur===OT}"><i class="dot any"></i>Otro color</button>`;
+ const otBox=(v,k)=>`<div class="ot"><input data-ot="${k}" maxlength="40" placeholder="Escribe el color que quieres" value="${esc(v)}" aria-label="Otro color"><small>Sujeto a disponibilidad: te confirmamos por WhatsApp.</small></div>`;
+ const colBlock=()=>{if(MX.length)return MX.map((m,i)=>`<div><p class="lab">${okId(m.f)?img(m.f,120):''}<span>${esc(m.n)} <small>${mx[i]===OT?'· otro color, sujeto a disponibilidad':mx[i]>=0?'· '+esc(C[mx[i]].n):'· elige color'}</small></span></p><div class="sws">${sws(mx[i],`data-mx="${i}"`)}</div>${mx[i]===OT?otBox(mxTxt[i],i):''}</div>`).join('');
+  const cs=sel>=0?C[sel]:null,ca=cs&&D.neg&&D.neg.disp&&typeof cs.s==='number'?(cs.s>0?'ok':'no'):'';
+  return `<div><p class="lab"><span>Color <small>${sel===OT?'· otro, sujeto a disponibilidad':cs?'· '+esc(cs.n)+(ca?' · '+avTxt(ca):''):C.length?'· elige uno':'· si lo quieres en un color especial'}</small></span></p><div class="sws">${sws(sel,'')}</div>${sel===OT?otBox(otTxt,'m'):''}</div>`};
  const html=`${P.length?`<div class="gal" data-gal>${P.map(f=>`<div data-f="${esc(f)}">${img(f,1200)}</div>`).join('')}</div>${P.length>1?`<div class="gd">${P.map((_,i)=>`<i${i?'':' class="on"'}></i>`).join('')}</div>`:''}`:''}
  <div class="pb"><h2>${esc(x.n)}</h2><div class="pp">${x.p>0?`<span class="num">${money(x.p)}</span>`:'<span class="q">Precio a consultar</span>'}${a?`<span class="pill ${a}"><i></i>${avTxt(a)}</span>`:''}<button type="button" class="ib" data-share aria-label="Compartir">${ICO.share}</button></div>
  ${x.d?`<p class="desc">${esc(x.d)}</p>`:''}<div data-cols>${colBlock()}</div>
@@ -276,14 +283,17 @@ function openItem(id){const x=byId(id);if(!x)return;
  const gal=$('[data-gal]',ov);if(gal&&P.length>1)gal.addEventListener('scroll',()=>{const i=Math.round(gal.scrollLeft/gal.clientWidth);ov.querySelectorAll('.gd i').forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});
  const toPhoto=f=>{if(!gal||!okId(f))return;const el=gal.querySelector(`[data-f="${f}"]`);if(el)gal.scrollTo({left:el.offsetLeft,behavior:'smooth'})};
  const addLbl=()=>{$('[data-add]',ov).textContent=x.p>0?`Agregar · ${money(x.p*q)}`:'Agregar al pedido'};addLbl();
+ ov.addEventListener('input',e=>{const t=e.target.closest('[data-ot]');if(!t)return;if(t.dataset.ot==='m')otTxt=t.value;else mxTxt[+t.dataset.ot]=t.value});
  ov.addEventListener('click',e=>{const s=e.target.closest('[data-c]');
-  if(s){const j=+s.dataset.c;if(s.dataset.mx!=null)mx[+s.dataset.mx]=j;else{sel=j;toPhoto(C[j].f)}$('[data-cols]',ov).innerHTML=colBlock();return}
+  if(s){const j=+s.dataset.c;if(s.dataset.mx!=null){const i=+s.dataset.mx;mx[i]=mx[i]===j&&j===OT?-1:j}else{sel=sel===j&&j===OT?-1:j;if(j>=0)toPhoto(C[j].f)}$('[data-cols]',ov).innerHTML=colBlock();const oi=j===OT&&$(`[data-ot="${s.dataset.mx!=null?s.dataset.mx:'m'}"]`,ov);if(oi)oi.focus();return}
   const b=e.target.closest('[data-q]');if(b){q=Math.max(1,Math.min(99,q+ +b.dataset.q));$('[data-qv]',ov).textContent=q;addLbl();return}
   if(e.target.closest('[data-share]')){share(x);return}
   if(e.target.closest('[data-add]')){
-   if(!MX.length&&C.length>1&&sel<0){toast('Elige un color');return}
-   if(MX.length&&C.length&&mx.some(v=>v<0)){toast('Elige el color de cada pieza');return}
-   const det=MX.length?MX.map((m,i)=>`${m.n}: ${C[mx[i]]?C[mx[i]].n:'—'}`).join(' · '):(sel>=0?C[sel].n:'');
+   if(!MX.length&&C.length>1&&sel===-1){toast('Elige un color');return}
+   if(MX.length&&C.length&&mx.some(v=>v===-1)){toast('Elige el color de cada pieza');return}
+   if((sel===OT&&!otTxt.trim())||mx.some((v,i)=>v===OT&&!mxTxt[i].trim())){toast('Escribe qué color quieres');const e=[...ov.querySelectorAll('[data-ot]')].find(i=>!i.value.trim());if(e)e.focus();return}
+   const oN=t=>`${t.trim()} (otro color, sujeto a disponibilidad)`;
+   const det=MX.length?MX.map((m,i)=>`${m.n}: ${mx[i]===OT?oN(mxTxt[i]):C[mx[i]]?C[mx[i]].n:'—'}`).join(' · '):(sel===OT?`Otro color: ${otTxt.trim()}, sujeto a disponibilidad`:sel>=0?C[sel].n:'');
    const f=(sel>=0&&okId(C[sel].f))?C[sel].f:P[0]||'';
    const k=x.id+'|'+det,ex=cart.find(l=>l.k===k);if(ex)ex.q=Math.min(99,ex.q+q);else cart.push({k,id:x.id,n:x.n,p:x.p||0,det,f,q});
    save();closeSheet();toast('Agregado a tu pedido')}})}
