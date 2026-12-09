@@ -95,7 +95,7 @@ main{padding:8px 0 calc(120px + var(--sb))}
 .pic .ph{position:absolute;inset:0;display:grid;place-items:center;font:600 34px var(--fd);color:#B9C1CE}
 .av{position:absolute;left:8px;top:8px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.94);font-size:12.5px;font-weight:600;color:var(--ink)}
 .av i{width:8px;height:8px;border-radius:50%;background:#C99A3E}
-.av.ok i{background:var(--ok)}
+.av.ok i{background:var(--ok)}.av.out i{background:#9AA3B2}.card.out .pic img{filter:grayscale(.7);opacity:.7}
 .dst{position:absolute;right:8px;top:8px;padding:4px 10px;border-radius:999px;background:var(--champ);font-size:12.5px;font-weight:700}
 .cb{padding:10px 12px 12px;display:grid;gap:6px}
 .cb b{font:600 15.5px/1.3 var(--fd);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -164,7 +164,7 @@ footer.tmp{padding-top:0}
 .pp .q{font-size:16px;color:var(--mute);font-weight:600}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:var(--ivory);font-size:14px;font-weight:600}
 .pill i{width:8px;height:8px;border-radius:50%;background:#C99A3E}
-.pill.ok{background:var(--okbg);color:var(--ok)}.pill.ok i{background:var(--ok)}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.ok i{background:var(--ok)}.pill.out{background:#EEF0F4;color:#5B6576}.pill.out i{background:#9AA3B2}.act.out{display:grid;gap:10px}.act.out .nt{margin:0;color:var(--mute)}.act.out .btn{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
 .desc{margin:0;color:#2A2F3A;white-space:pre-wrap}
 .lab{font-weight:700;font-size:15px;margin:0 0 8px;display:flex;align-items:center;gap:10px}
 .lab img{width:36px;height:36px;border-radius:8px;object-fit:cover;background:var(--pearl)}
@@ -234,8 +234,9 @@ const waNum=()=>{const d=String(D&&D.neg&&D.neg.wa||'').replace(/\D/g,'');return
 const waFmt=()=>{const d=String(D&&D.neg&&D.neg.wa||'').replace(/\D/g,'').slice(-10);return d.length===10?`${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6)}`:''};
 const items=()=>(D&&Array.isArray(D.items)?D.items:[]);
 const byId=id=>items().find(x=>x.id===id);
-const avail=x=>D&&D.neg&&D.neg.disp&&typeof x.s==='number'?(x.s>0?'ok':'no'):'';
-const avTxt=a=>a==='ok'?'Disponible':'Bajo pedido';
+const avS=v=>v>0?'ok':v<0?'out':'no';
+const avail=x=>D&&D.neg&&(D.neg.disp||x.a)&&typeof x.s==='number'?avS(x.s):'';
+const avTxt=a=>a==='ok'?'Disponible':a==='out'?'No disponible':'Bajo pedido';
 const photos=x=>{const L=[];for(const f of x.f||[])if(okId(f)&&!L.includes(f))L.push(f);for(const c of x.c||[])if(okId(c.f)&&!L.includes(c.f))L.push(c.f);return L};
 
 /* ---------- datos ---------- */
@@ -280,7 +281,7 @@ function paint(){
  openFromHash()}
 function sec(t,L,cid){if(!L.length)return '';return `<section class="sec"${cid?` id="c-${esc(cid)}"`:''}><div class="sh"><h2>${esc(t)}</h2><small>${L.length} pieza${L.length===1?'':'s'}</small></div><div class="grid">${L.map(card).join('')}</div></section>`}
 function card(x){const f=photos(x)[0],a=avail(x),C=(x.c||[]).filter(c=>okHex(c.h));
- return `<button class="card" data-p="${esc(x.id)}" aria-label="${esc(x.n)}"><div class="pic">${f?img(f,600):`<span class="ph">${esc((x.n||'?').slice(0,1))}</span>`}${a?`<span class="av ${a}"><i></i>${avTxt(a)}</span>`:''}</div>
+ return `<button class="card${a==='out'?' out':''}" data-p="${esc(x.id)}" aria-label="${esc(x.n)}"><div class="pic">${f?img(f,600):`<span class="ph">${esc((x.n||'?').slice(0,1))}</span>`}${a?`<span class="av ${a}"><i></i>${avTxt(a)}</span>`:''}</div>
  <div class="cb"><b>${esc(x.n)}</b><div class="pr">${x.p>0?`<span class="num">${money(x.p)}</span>`:'<span class="q">Precio a consultar</span>'}<span class="dots">${C.slice(0,5).map(c=>`<i class="dot" style="${swBg(c.h)}" title="${esc(c.n)}"></i>`).join('')}${C.length>5?`<span class="more">+${C.length-5}</span>`:''}</span></div></div></button>`}
 
 /* ---------- hoja ---------- */
@@ -294,17 +295,17 @@ function openItem(id){const x=byId(id);if(!x)return;
  const sws=(cur,attr)=>C.map((c,j)=>`<button type="button" class="sw" ${attr} data-c="${j}" aria-pressed="${cur===j}"><i class="dot" style="${swBg(c.h)}"></i>${esc(c.n)}</button>`).join('')+`<button type="button" class="sw" ${attr} data-c="${OT}" aria-pressed="${cur===OT}"><i class="dot any"></i>Otro color</button>`;
  const otBox=(v,k)=>`<div class="ot"><input data-ot="${k}" maxlength="40" placeholder="Escribe el color que quieres" value="${esc(v)}" aria-label="Otro color"><small>Sujeto a disponibilidad: te confirmamos por WhatsApp.</small></div>`;
  const colBlock=()=>{if(MX.length)return MX.map((m,i)=>`<div><p class="lab">${okId(m.f)?img(m.f,120):''}<span>${esc(m.n)} <small>${mx[i]===OT?'· otro color, sujeto a disponibilidad':mx[i]>=0?'· '+esc(C[mx[i]].n):'· elige color'}</small></span></p><div class="sws">${sws(mx[i],`data-mx="${i}"`)}</div>${mx[i]===OT?otBox(mxTxt[i],i):''}</div>`).join('');
-  const cs=sel>=0?C[sel]:null,ca=cs&&D.neg&&D.neg.disp&&typeof cs.s==='number'?(cs.s>0?'ok':'no'):'';
+  const cs=sel>=0?C[sel]:null,ca=cs&&D.neg&&D.neg.disp&&!x.a&&typeof cs.s==='number'?avS(cs.s):'';
   return `<div><p class="lab"><span>Color <small>${sel===OT?'· otro, sujeto a disponibilidad':cs?'· '+esc(cs.n)+(ca?' · '+avTxt(ca):''):C.length?'· elige uno':'· si lo quieres en un color especial'}</small></span></p><div class="sws">${sws(sel,'')}</div>${sel===OT?otBox(otTxt,'m'):''}</div>`};
  const html=`${P.length?`<div class="gal" data-gal>${P.map(f=>`<div data-f="${esc(f)}">${img(f,1200)}</div>`).join('')}</div>${P.length>1?`<div class="gd">${P.map((_,i)=>`<i${i?'':' class="on"'}></i>`).join('')}</div>`:''}`:''}
  <div class="pb"><h2>${esc(x.n)}</h2><div class="pp">${x.p>0?`<span class="num">${money(x.p)}</span>`:'<span class="q">Precio a consultar</span>'}${a?`<span class="pill ${a}"><i></i>${avTxt(a)}</span>`:''}<button type="button" class="ib" data-share aria-label="Compartir">${ICO.share}</button></div>
  ${x.d?`<p class="desc">${esc(x.d)}</p>`:''}<div data-cols>${colBlock()}</div>
- <div class="act"><div class="qty" aria-label="Cantidad"><button type="button" data-q="-1" aria-label="Menos">−</button><span class="num" data-qv>1</span><button type="button" data-q="1" aria-label="Más">+</button></div><button type="button" class="btn" data-add>Agregar</button></div></div>`;
+ ${a==='out'?`<div class="act out"><p class="nt">Por ahora no está disponible.${waNum()?' Escríbenos y te avisamos cuando vuelva.':''}</p>${waNum()?`<a class="btn" href="https://wa.me/${waNum()}?text=${encodeURIComponent(`¡Hola, Lumqé Studio! Me interesa ${x.n}. ¿Cuándo vuelve a estar disponible?`)}" target="_blank" rel="noopener">${ICO.chat}<span>Preguntar por WhatsApp</span></a>`:''}</div></div>`:`<div class="act"><div class="qty" aria-label="Cantidad"><button type="button" data-q="-1" aria-label="Menos">−</button><span class="num" data-qv>1</span><button type="button" data-q="1" aria-label="Más">+</button></div><button type="button" class="btn" data-add>Agregar</button></div></div>`}`;
  const ov=openSheet(html,'',()=>{if(location.hash==='#p-'+id)history.replaceState(null,'',location.pathname+location.search)});
  if(location.hash!=='#p-'+id)history.replaceState(null,'',location.pathname+location.search+'#p-'+id);
  const gal=$('[data-gal]',ov);if(gal&&P.length>1)gal.addEventListener('scroll',()=>{const i=Math.round(gal.scrollLeft/gal.clientWidth);ov.querySelectorAll('.gd i').forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});
  const toPhoto=f=>{if(!gal||!okId(f))return;const el=gal.querySelector(`[data-f="${f}"]`);if(el)gal.scrollTo({left:el.offsetLeft,behavior:'smooth'})};
- const addLbl=()=>{$('[data-add]',ov).textContent=x.p>0?`Agregar · ${money(x.p*q)}`:'Agregar al pedido'};addLbl();
+ const addLbl=()=>{if(!$('[data-add]',ov))return;$('[data-add]',ov).textContent=x.p>0?`Agregar · ${money(x.p*q)}`:'Agregar al pedido'};addLbl();
  ov.addEventListener('input',e=>{const t=e.target.closest('[data-ot]');if(!t)return;if(t.dataset.ot==='m')otTxt=t.value;else mxTxt[+t.dataset.ot]=t.value});
  ov.addEventListener('click',e=>{const s=e.target.closest('[data-c]');
   if(s){const j=+s.dataset.c;if(s.dataset.mx!=null){const i=+s.dataset.mx;mx[i]=mx[i]===j&&j===OT?-1:j}else{sel=sel===j&&j===OT?-1:j;if(j>=0)toPhoto(C[j].f)}$('[data-cols]',ov).innerHTML=colBlock();const oi=j===OT&&$(`[data-ot="${s.dataset.mx!=null?s.dataset.mx:'m'}"]`,ov);if(oi)oi.focus();return}
